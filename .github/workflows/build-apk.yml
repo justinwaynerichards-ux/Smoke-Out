@@ -30,14 +30,30 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Restore debug keystore
+      - name: Ensure debug keystore
         run: |
-          if [ -f debug.keystore.base64 ]; then
+          if [ -f debug.keystore ]; then
+            echo "Using existing debug.keystore."
+          elif [ -f debug.keystore.base64 ]; then
+            echo "Restoring debug.keystore from debug.keystore.base64..."
             tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
+          elif [ -n "${{ secrets.DEBUG_KEYSTORE_BASE64 }}" ]; then
+            echo "Restoring debug.keystore from DEBUG_KEYSTORE_BASE64 secret..."
+            printf '%s' "${{ secrets.DEBUG_KEYSTORE_BASE64 }}" | tr -d '\r\n ' | base64 -d > debug.keystore
           else
-            echo "::error::debug.keystore.base64 not found in repository root."
-            exit 1
+            echo "Generating CI debug.keystore (debug.keystore.base64 not in repo)..."
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
+          SHA1=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -m1 'SHA1:' | awk '{print $2}')
+          echo "::notice::Debug signing SHA-1: ${SHA1}"
 
       - name: Read app version metadata
         run: |
