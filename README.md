@@ -28,6 +28,7 @@ Once the workflow finishes (green checkmark):
 
 ### Keystore & Firebase Compatibility
 
-- The workflow automatically uses `debug.keystore.base64` (or a `DEBUG_KEYSTORE_BASE64` GitHub Actions secret) when available, and otherwise generates a fresh `debug.keystore` matching `debugConfig` so the APK build never fails if keystore files aren't in the repository.
+- **Firebase Config (`app/google-services.json`)**: If `app/google-services.json` is not included when pushing to GitHub, add its contents as a GitHub Repository Secret named `GOOGLE_SERVICES_JSON` (under **Settings -> Secrets and variables -> Actions -> New repository secret**) or commit `app/google-services.json` directly into your repository.
+- **Debug Keystore**: The workflow automatically uses `debug.keystore.base64` (or a `DEBUG_KEYSTORE_BASE64` GitHub Actions secret) when available, and otherwise generates a fresh `debug.keystore` matching `debugConfig` so the APK build never fails if keystore files aren't in the repository.
 - If you sign in with Google using an APK signed by a newly generated CI keystore, add the workflow's printed **Debug signing SHA-1** (from the GitHub Actions run summary) to your Firebase project's Android app fingerprints.
 - Ensure GitHub Actions workflow permissions allow read/write contents (`Settings -> Actions -> General -> Workflow permissions -> Read and write permissions`, or via the workflow's `permissions: contents: write` setting) so GitHub Releases publish cleanly.
