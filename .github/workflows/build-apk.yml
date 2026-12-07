@@ -41,9 +41,14 @@ jobs:
             tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
           elif [ -n "$DEBUG_KEYSTORE_B64" ]; then
             echo "Restoring debug.keystore from DEBUG_KEYSTORE_BASE64 secret..."
-            printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > debug.keystore
+            CLEAN_B64=$(printf '%s' "$DEBUG_KEYSTORE_B64" | sed -E 's/^[[:space:]]*[0-9]+:[[:space:]]*//' | tr -d '[:space:]"')
+            if ! printf '%s' "$CLEAN_B64" | base64 -d > debug.keystore 2>/dev/null || ! keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey >/dev/null 2>&1; then
+              rm -f debug.keystore
+              echo "::error::DEBUG_KEYSTORE_BASE64 secret is invalid or incomplete (cleaned length: ${#CLEAN_B64} chars; expected ~3536 chars starting with MIIK and ending with ==). Re-copy all text from debug.keystore.base64 (without line numbers) and update the DEBUG_KEYSTORE_BASE64 secret in GitHub."
+              exit 1
+            fi
           else
-            echo "Generating CI debug.keystore (debug.keystore.base64 not in repo)..."
+            echo "::warning::Generating a brand-new CI debug.keystore because debug.keystore.base64 and DEBUG_KEYSTORE_BASE64 secret were not found. Google Sign-In will fail unless you add your original debug.keystore.base64 as a GitHub secret named DEBUG_KEYSTORE_BASE64 (recommended) or register the SHA-1 below in Firebase Console."
             keytool -genkeypair -v \
               -keystore debug.keystore \
               -storepass android \
