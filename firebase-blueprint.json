@@ -1,0 +1,237 @@
+{
+  "entities": {
+    "UserAccountRoot": {
+      "title": "UserAccountRoot",
+      "description": "Account-level pointer storing the active Cloud Save slot and display handle.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this account."
+        },
+        "activeSlotId": {
+          "type": "string",
+          "description": "Currently selected Cloud Save slot ID (e.g., slot_1)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display handle shown in lobby and online tables."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "activeSlotId", "displayName", "createdAt", "updatedAt"]
+    },
+    "SaveSlotProfile": {
+      "title": "SaveSlotProfile",
+      "description": "Isolated Cloud Save career profile with Terp Tokens wallet, Street Cred rank, Glass Shop shelf seed, and stats.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "slotId": { "type": "string" },
+        "slotName": { "type": "string" },
+        "terpTokens": { "type": "integer" },
+        "streetCred": { "type": "integer" },
+        "packsOpened": { "type": "integer" },
+        "matchesPlayed": { "type": "integer" },
+        "matchesWon": { "type": "integer" },
+        "glassShopSeed": { "type": "integer" },
+        "glassShopRefreshEpochMs": { "type": "integer" },
+        "glassShopBoughtIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "slotId",
+        "slotName",
+        "terpTokens",
+        "streetCred",
+        "packsOpened",
+        "matchesPlayed",
+        "matchesWon",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CollectionCard": {
+      "title": "CollectionCard",
+      "description": "Owned card quantity scoped to a Save Slot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cardId": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "cardId", "quantity", "createdAt", "updatedAt"]
+    },
+    "SavedDeck": {
+      "title": "SavedDeck",
+      "description": "50-card custom Smoke Off deck (10 Stash + 40 Sesh) scoped to a Save Slot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "archetypeTag": { "type": "string" },
+        "cardIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "archetypeTag", "cardIds", "createdAt", "updatedAt"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Completed match summary including AI difficulty and Street Cred awarded.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mode": { "type": "string", "enum": ["AI_BOT", "PASS_AND_PLAY", "ONLINE_VS"] },
+        "aiDifficulty": { "type": "string", "enum": ["CHILL", "BALANCED", "CONNOISSEUR"] },
+        "player1DeckName": { "type": "string" },
+        "player2DeckName": { "type": "string" },
+        "player1Score": { "type": "integer" },
+        "player2Score": { "type": "integer" },
+        "winnerLabel": { "type": "string" },
+        "turnsPlayed": { "type": "integer" },
+        "streetCredEarned": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "mode",
+        "aiDifficulty",
+        "player1DeckName",
+        "player2DeckName",
+        "player1Score",
+        "player2Score",
+        "winnerLabel",
+        "turnsPlayed",
+        "streetCredEarned",
+        "createdAt"
+      ]
+    },
+    "OnlineMatchRoom": {
+      "title": "OnlineMatchRoom",
+      "description": "Real-time Online VS multiplayer Smoke Off room with synchronized MatchState map, turn clock, and heartbeats.",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string" },
+        "publicRoom": { "type": "boolean" },
+        "roomCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["WAITING", "ACTIVE", "FINISHED", "CANCELLED"] },
+        "turnTimerSec": { "type": "integer" },
+        "hostUid": { "type": "string" },
+        "hostName": { "type": "string" },
+        "hostSlotId": { "type": "string" },
+        "hostDeckName": { "type": "string" },
+        "hostDeckCardIds": { "type": "array" },
+        "hostCred": { "type": "integer" },
+        "guestUid": { "type": "string" },
+        "guestName": { "type": "string" },
+        "guestSlotId": { "type": "string" },
+        "guestDeckName": { "type": "string" },
+        "guestCred": { "type": "integer" },
+        "participantUids": { "type": "array" },
+        "activeUid": { "type": "string" },
+        "actionSeq": { "type": "integer" },
+        "turnNumber": { "type": "integer" },
+        "player1Score": { "type": "integer" },
+        "player2Score": { "type": "integer" },
+        "winnerSlot": { "type": "string" },
+        "winnerUid": { "type": "string" },
+        "finishReason": { "type": "string" },
+        "matchState": { "type": "object" },
+        "turnStartedAt": { "type": "string", "format": "date-time" },
+        "hostHeartbeatAt": { "type": "string", "format": "date-time" },
+        "guestHeartbeatAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "matchId",
+        "publicRoom",
+        "roomCode",
+        "status",
+        "turnTimerSec",
+        "hostUid",
+        "hostName",
+        "hostSlotId",
+        "hostDeckName",
+        "hostDeckCardIds",
+        "hostCred",
+        "guestUid",
+        "guestName",
+        "guestSlotId",
+        "guestDeckName",
+        "guestCred",
+        "participantUids",
+        "activeUid",
+        "actionSeq",
+        "turnNumber",
+        "player1Score",
+        "player2Score",
+        "winnerSlot",
+        "winnerUid",
+        "finishReason",
+        "matchState",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomCodeLookup": {
+      "title": "RoomCodeLookup",
+      "description": "Direct single-doc lookup mapping a 6-character Private Room code to an OnlineMatchRoom.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "matchId": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["WAITING", "JOINED", "CANCELLED"] },
+        "turnTimerSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomCode", "matchId", "hostUid", "status", "turnTimerSec", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccountRoot" },
+      "description": "Account pointer with active Save Slot ID and display handle."
+    },
+    "/users/{userId}/saves/{slotId}": {
+      "schema": { "$ref": "#/entities/SaveSlotProfile" },
+      "description": "Switchable Cloud Save file storing Terp Tokens, Street Cred, and stats."
+    },
+    "/users/{userId}/saves/{slotId}/collection/{cardId}": {
+      "schema": { "$ref": "#/entities/CollectionCard" },
+      "description": "Owned card quantities inside a Cloud Save slot."
+    },
+    "/users/{userId}/saves/{slotId}/decks/{deckId}": {
+      "schema": { "$ref": "#/entities/SavedDeck" },
+      "description": "Saved 50-card Smoke Off decks inside a Cloud Save slot."
+    },
+    "/users/{userId}/saves/{slotId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Immutable completed match history inside a Cloud Save slot."
+    },
+    "/onlineMatches/{matchId}": {
+      "schema": { "$ref": "#/entities/OnlineMatchRoom" },
+      "description": "Real-time Online VS Smoke Off rooms for Quick Match and Private Rooms."
+    },
+    "/roomCodes/{roomCode}": {
+      "schema": { "$ref": "#/entities/RoomCodeLookup" },
+      "description": "Direct private 6-char room code lookup table (no list scraping)."
+    }
+  }
+}

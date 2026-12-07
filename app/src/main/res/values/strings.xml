@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Smoke Off</string>
+    <string name="auth_subtitle">Head-to-head tactical sesh card game with Pass &amp; Play, AI Bot duels, 50-card deck building, and booster packs.</string>
+    <string name="auth_feature_modes_title">Pass &amp; Play or AI Bot</string>
+    <string name="auth_feature_modes_desc">Turn-based flower &amp; dab pipelines with hotbox overrides.</string>
+    <string name="auth_feature_deck_title">50-Card Deck Builder</string>
+    <string name="auth_feature_deck_desc">Strictly 10 Stash + 40 Sesh cards obeying Heady limits.</string>
+    <string name="auth_feature_packs_title">Terp Booster Packs</string>
+    <string name="auth_feature_packs_desc">Unlock Exotics, Live Rosin, &amp; Unbreakable Heady Glass.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+</resources>

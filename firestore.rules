@@ -1,0 +1,378 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    function isValidAccountRoot(data, userId) {
+      return data.userId == userId &&
+             isValidId(data.activeSlotId) &&
+             data.activeSlotId.size() <= 40 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSaveSlot(data, userId, slotId) {
+      return data.userId == userId &&
+             data.slotId == slotId &&
+             data.slotName is string && data.slotName.size() >= 1 && data.slotName.size() <= 30 &&
+             data.terpTokens is int && data.terpTokens >= 0 && data.terpTokens <= 1000000 &&
+             data.streetCred is int && data.streetCred >= 0 && data.streetCred <= 1000000 &&
+             data.packsOpened is int && data.packsOpened >= 0 && data.packsOpened <= 100000 &&
+             data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 100000 &&
+             data.matchesWon is int && data.matchesWon >= 0 && data.matchesWon <= data.matchesPlayed &&
+             (!('glassShopSeed' in data) || (data.glassShopSeed is int && data.glassShopSeed >= 0 && data.glassShopSeed <= 1000000000)) &&
+             (!('glassShopRefreshEpochMs' in data) || (data.glassShopRefreshEpochMs is int && data.glassShopRefreshEpochMs >= 0 && data.glassShopRefreshEpochMs <= 9999999999999)) &&
+             (!('glassShopBoughtIds' in data) || (data.glassShopBoughtIds is list && data.glassShopBoughtIds.size() <= 12)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCollectionCard(data, userId, cardId) {
+      return data.userId == userId &&
+             data.cardId == cardId &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 99 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedDeck(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.archetypeTag is string && data.archetypeTag.size() >= 1 && data.archetypeTag.size() <= 30 &&
+             data.cardIds is list && data.cardIds.size() == 50 &&
+             data.cardIds[0] is string && data.cardIds[0].size() >= 1 && data.cardIds[0].size() <= 64 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMatchRecord(data, userId) {
+      return data.userId == userId &&
+             data.mode in ['AI_BOT', 'PASS_AND_PLAY', 'ONLINE_VS'] &&
+             data.aiDifficulty in ['CHILL', 'BALANCED', 'CONNOISSEUR'] &&
+             data.player1DeckName is string && data.player1DeckName.size() >= 1 && data.player1DeckName.size() <= 40 &&
+             data.player2DeckName is string && data.player2DeckName.size() >= 1 && data.player2DeckName.size() <= 40 &&
+             data.player1Score is int && data.player1Score >= 0 && data.player1Score <= 9999 &&
+             data.player2Score is int && data.player2Score >= 0 && data.player2Score <= 9999 &&
+             data.winnerLabel is string && data.winnerLabel.size() >= 1 && data.winnerLabel.size() <= 40 &&
+             data.turnsPlayed is int && data.turnsPlayed >= 1 && data.turnsPlayed <= 500 &&
+             data.streetCredEarned is int && data.streetCredEarned >= 0 && data.streetCredEarned <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidOnlineMatchCreate(data, matchId) {
+      return data.matchId == matchId &&
+             data.publicRoom is bool &&
+             data.roomCode is string && data.roomCode.size() <= 8 &&
+             data.status == 'WAITING' &&
+             data.turnTimerSec is int && data.turnTimerSec in [0, 30, 45, 60, 90, 120] &&
+             isValidId(data.hostUid) &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 50 &&
+             isValidId(data.hostSlotId) &&
+             data.hostDeckName is string && data.hostDeckName.size() >= 1 && data.hostDeckName.size() <= 40 &&
+             data.hostDeckCardIds is list && data.hostDeckCardIds.size() == 50 &&
+             data.hostCred is int && data.hostCred >= 0 && data.hostCred <= 1000000 &&
+             data.guestUid == '' &&
+             data.guestName == '' &&
+             data.guestSlotId == '' &&
+             data.guestDeckName == '' &&
+             data.guestCred == 0 &&
+             data.participantUids == [data.hostUid] &&
+             data.activeUid == data.hostUid &&
+             data.actionSeq == 0 &&
+             data.turnNumber == 1 &&
+             data.player1Score == 0 &&
+             data.player2Score == 0 &&
+             data.winnerSlot == '' &&
+             data.winnerUid == '' &&
+             data.finishReason == '' &&
+             data.matchState is map &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOnlineMatchStateFields(data) {
+      return data.activeUid is string && data.activeUid.size() <= 128 &&
+             data.actionSeq is int && data.actionSeq >= 0 && data.actionSeq <= 100000 &&
+             data.turnNumber is int && data.turnNumber >= 1 && data.turnNumber <= 500 &&
+             data.player1Score is int && data.player1Score >= 0 && data.player1Score <= 9999 &&
+             data.player2Score is int && data.player2Score >= 0 && data.player2Score <= 9999 &&
+             data.winnerSlot is string && data.winnerSlot.size() <= 20 &&
+             data.winnerUid is string && data.winnerUid.size() <= 128 &&
+             data.finishReason is string && data.finishReason.size() <= 32 &&
+             data.matchState is map &&
+             (!('turnStartedAt' in data) || (data.turnStartedAt is timestamp && data.turnStartedAt <= request.time)) &&
+             (!('hostHeartbeatAt' in data) || (data.hostHeartbeatAt is timestamp && data.hostHeartbeatAt <= request.time)) &&
+             (!('guestHeartbeatAt' in data) || (data.guestHeartbeatAt is timestamp && data.guestHeartbeatAt <= request.time)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoomCodeLookup(data, code) {
+      return data.roomCode == code &&
+             isValidId(data.matchId) &&
+             isValidId(data.hostUid) &&
+             data.status in ['WAITING', 'JOINED', 'CANCELLED'] &&
+             data.turnTimerSec is int && data.turnTimerSec in [0, 30, 45, 60, 90, 120] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       request.resource.data.keys().hasAll(['userId', 'activeSlotId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       request.resource.data.keys().hasOnly(['userId', 'activeSlotId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       isValidAccountRoot(request.resource.data, userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidAccountRoot(request.resource.data, userId) &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeSlotId', 'displayName', 'updatedAt']);
+
+      allow delete: if false;
+
+      // Legacy pre-slot subcollections retained read-only for one-time account migration
+      match /collection/{cardId} {
+        allow get, list: if isOwner(userId);
+        allow create, update, delete: if false;
+      }
+      match /decks/{deckId} {
+        allow get, list: if isOwner(userId);
+        allow create, update, delete: if false;
+      }
+      match /matches/{matchId} {
+        allow get, list: if isOwner(userId);
+        allow create, update, delete: if false;
+      }
+
+      // Multi-slot Cloud Save Profiles
+      match /saves/{slotId} {
+        allow get: if isOwner(userId) && isValidId(slotId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(slotId) &&
+                         request.resource.data.keys().hasAll([
+                           'userId', 'slotId', 'slotName', 'terpTokens', 'streetCred',
+                           'packsOpened', 'matchesPlayed', 'matchesWon', 'createdAt', 'updatedAt'
+                         ]) &&
+                         request.resource.data.keys().hasOnly([
+                           'userId', 'slotId', 'slotName', 'terpTokens', 'streetCred',
+                           'packsOpened', 'matchesPlayed', 'matchesWon',
+                           'glassShopSeed', 'glassShopRefreshEpochMs', 'glassShopBoughtIds',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSaveSlot(request.resource.data, userId, slotId);
+
+        allow update: if isOwner(userId) &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                           'slotName', 'terpTokens', 'streetCred', 'packsOpened', 'matchesPlayed', 'matchesWon',
+                           'glassShopSeed', 'glassShopRefreshEpochMs', 'glassShopBoughtIds', 'updatedAt'
+                         ]) &&
+                         isValidSaveSlot(request.resource.data, userId, slotId);
+
+        allow delete: if isOwner(userId) && isValidId(slotId);
+
+        match /collection/{cardId} {
+          allow get: if isOwner(userId) && isValidId(cardId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(cardId) &&
+                           request.resource.data.keys().hasAll(['userId', 'cardId', 'quantity', 'createdAt', 'updatedAt']) &&
+                           request.resource.data.keys().hasOnly(['userId', 'cardId', 'quantity', 'createdAt', 'updatedAt']) &&
+                           isValidCollectionCard(request.resource.data, userId, cardId);
+
+          allow update: if isOwner(userId) &&
+                           isValidCollectionCard(request.resource.data, userId, cardId) &&
+                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(cardId);
+        }
+
+        match /decks/{deckId} {
+          allow get: if isOwner(userId) && isValidId(deckId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(deckId) &&
+                           request.resource.data.keys().hasAll(['userId', 'name', 'archetypeTag', 'cardIds', 'createdAt', 'updatedAt']) &&
+                           request.resource.data.keys().hasOnly(['userId', 'name', 'archetypeTag', 'cardIds', 'createdAt', 'updatedAt']) &&
+                           isValidSavedDeck(request.resource.data, userId);
+
+          allow update: if isOwner(userId) &&
+                           isValidSavedDeck(request.resource.data, userId) &&
+                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'archetypeTag', 'cardIds', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(deckId);
+        }
+
+        match /matches/{matchId} {
+          allow get: if isOwner(userId) && isValidId(matchId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(matchId) &&
+                           request.resource.data.keys().hasAll([
+                             'userId', 'mode', 'aiDifficulty', 'player1DeckName', 'player2DeckName',
+                             'player1Score', 'player2Score', 'winnerLabel', 'turnsPlayed', 'streetCredEarned', 'createdAt'
+                           ]) &&
+                           request.resource.data.keys().hasOnly([
+                             'userId', 'mode', 'aiDifficulty', 'player1DeckName', 'player2DeckName',
+                             'player1Score', 'player2Score', 'winnerLabel', 'turnsPlayed', 'streetCredEarned', 'createdAt'
+                           ]) &&
+                           isValidMatchRecord(request.resource.data, userId);
+
+          allow update, delete: if false;
+        }
+      }
+    }
+
+    match /onlineMatches/{matchId} {
+      allow get: if isSignedIn() &&
+                    (request.auth.uid in resource.data.participantUids || resource.data.status == 'WAITING');
+
+      allow list: if isSignedIn() &&
+                     ((request.auth.uid in resource.data.participantUids) ||
+                      (resource.data.status == 'WAITING' && resource.data.publicRoom == true));
+
+      allow create: if isSignedIn() &&
+                       isValidId(matchId) &&
+                       request.resource.data.hostUid == request.auth.uid &&
+                       request.resource.data.keys().hasAll([
+                         'matchId', 'publicRoom', 'roomCode', 'status', 'turnTimerSec',
+                         'hostUid', 'hostName', 'hostSlotId', 'hostDeckName', 'hostDeckCardIds', 'hostCred',
+                         'guestUid', 'guestName', 'guestSlotId', 'guestDeckName', 'guestCred',
+                         'participantUids', 'activeUid', 'actionSeq', 'turnNumber',
+                         'player1Score', 'player2Score', 'winnerSlot', 'winnerUid', 'finishReason',
+                         'matchState', 'createdAt', 'updatedAt'
+                       ]) &&
+                       request.resource.data.keys().hasOnly([
+                         'matchId', 'publicRoom', 'roomCode', 'status', 'turnTimerSec',
+                         'hostUid', 'hostName', 'hostSlotId', 'hostDeckName', 'hostDeckCardIds', 'hostCred',
+                         'guestUid', 'guestName', 'guestSlotId', 'guestDeckName', 'guestCred',
+                         'participantUids', 'activeUid', 'actionSeq', 'turnNumber',
+                         'player1Score', 'player2Score', 'winnerSlot', 'winnerUid', 'finishReason',
+                         'matchState', 'turnStartedAt', 'hostHeartbeatAt', 'guestHeartbeatAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidOnlineMatchCreate(request.resource.data, matchId);
+
+      allow update: if isSignedIn() &&
+                       !(resource.data.status in ['FINISHED', 'CANCELLED']) &&
+                       request.resource.data.updatedAt is timestamp &&
+                       request.resource.data.updatedAt <= request.time &&
+                       (
+                         // Branch 4: Active participant heartbeat ping only (fast path)
+                         (
+                           resource.data.status == 'ACTIVE' &&
+                           request.auth.uid in resource.data.participantUids &&
+                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                             request.auth.uid == resource.data.hostUid
+                               ? ['hostHeartbeatAt', 'updatedAt']
+                               : ['guestHeartbeatAt', 'updatedAt']
+                           ) &&
+                           (!('hostHeartbeatAt' in request.resource.data) || (request.resource.data.hostHeartbeatAt is timestamp && request.resource.data.hostHeartbeatAt <= request.time)) &&
+                           (!('guestHeartbeatAt' in request.resource.data) || (request.resource.data.guestHeartbeatAt is timestamp && request.resource.data.guestHeartbeatAt <= request.time))
+                         ) ||
+                         // Branch 2: Host cancels WAITING lobby
+                         (
+                           resource.data.status == 'WAITING' &&
+                           request.auth.uid == resource.data.hostUid &&
+                           request.resource.data.status == 'CANCELLED' &&
+                           request.resource.data.finishReason is string && request.resource.data.finishReason.size() <= 32 &&
+                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'finishReason', 'updatedAt'])
+                         ) ||
+                         // Branches 1, 3, 5 share sequential state validation
+                         (
+                           request.resource.data.actionSeq == resource.data.actionSeq + 1 &&
+                           isValidOnlineMatchStateFields(request.resource.data) &&
+                           (
+                             // Branch 1: Guest joins WAITING -> ACTIVE
+                             (
+                               resource.data.status == 'WAITING' &&
+                               request.auth.uid != resource.data.hostUid &&
+                               request.resource.data.status == 'ACTIVE' &&
+                               request.resource.data.guestUid == request.auth.uid &&
+                               request.resource.data.guestName is string && request.resource.data.guestName.size() >= 1 && request.resource.data.guestName.size() <= 50 &&
+                               isValidId(request.resource.data.guestSlotId) &&
+                               request.resource.data.guestDeckName is string && request.resource.data.guestDeckName.size() >= 1 && request.resource.data.guestDeckName.size() <= 40 &&
+                               request.resource.data.guestCred is int && request.resource.data.guestCred >= 0 && request.resource.data.guestCred <= 1000000 &&
+                               request.resource.data.participantUids == [resource.data.hostUid, request.auth.uid] &&
+                               request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                                 'guestUid', 'guestName', 'guestSlotId', 'guestDeckName', 'guestCred',
+                                 'participantUids', 'status', 'activeUid', 'actionSeq', 'turnNumber',
+                                 'matchState', 'turnStartedAt', 'guestHeartbeatAt', 'updatedAt'
+                               ])
+                             ) ||
+                             // Branch 3: Active participant pushes move / timer skip
+                             (
+                               resource.data.status == 'ACTIVE' &&
+                               request.auth.uid in resource.data.participantUids &&
+                               request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                                 'activeUid', 'actionSeq', 'turnNumber', 'player1Score', 'player2Score',
+                                 'matchState', 'turnStartedAt', 'hostHeartbeatAt', 'guestHeartbeatAt', 'updatedAt'
+                               ])
+                             ) ||
+                             // Branch 5: Active participant finishes match
+                             (
+                               resource.data.status == 'ACTIVE' &&
+                               request.auth.uid in resource.data.participantUids &&
+                               request.resource.data.status == 'FINISHED' &&
+                               request.resource.data.winnerSlot in ['PLAYER_1', 'PLAYER_2', 'TIE'] &&
+                               request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                                 'status', 'activeUid', 'actionSeq', 'turnNumber', 'player1Score', 'player2Score',
+                                 'winnerSlot', 'winnerUid', 'finishReason', 'matchState', 'updatedAt'
+                               ])
+                             )
+                           )
+                         )
+                       );
+
+      allow delete: if false;
+    }
+
+    match /roomCodes/{roomCode} {
+      allow get: if isSignedIn() && isValidRoomCode(roomCode);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidRoomCode(roomCode) &&
+                       request.resource.data.hostUid == request.auth.uid &&
+                       request.resource.data.status == 'WAITING' &&
+                       request.resource.data.keys().hasAll(['roomCode', 'matchId', 'hostUid', 'status', 'turnTimerSec', 'createdAt', 'updatedAt']) &&
+                       request.resource.data.keys().hasOnly(['roomCode', 'matchId', 'hostUid', 'status', 'turnTimerSec', 'createdAt', 'updatedAt']) &&
+                       isValidRoomCodeLookup(request.resource.data, roomCode) &&
+                       existsAfter(/databases/$(database)/documents/onlineMatches/$(request.resource.data.matchId));
+
+      allow update: if isSignedIn() &&
+                       isValidRoomCode(roomCode) &&
+                       resource.data.status == 'WAITING' &&
+                       request.resource.data.status in ['JOINED', 'CANCELLED'] &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                       request.resource.data.updatedAt is timestamp && request.resource.data.updatedAt <= request.time;
+
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Smoke Off",
+  "description": "Head-to-head tactical card game featuring Pass-and-Play, AI Bot matches, 50-card deck building, and pack opening.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
